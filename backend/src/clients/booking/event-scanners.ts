@@ -39,12 +39,13 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Body, Controller, Delete, Get, Header, HttpCode, Inject, Injectable, type MessageEvent, Param, ParseIntPipe, Patch, Post, Req, Sse } from '@nestjs/common';
 import type { Request } from 'express';
-import { filter, interval, map, merge, type Observable } from 'rxjs';
+import { filter, map, type Observable } from 'rxjs';
 import * as yup from 'yup';
 import { MAILER } from '../../auth/auth.module';
 import type { Mailer } from '../../auth/mailer';
 import { ApiError } from '../../common/api-error';
 import { StrictRateLimit } from '../../common/rate-limit';
+import { withPings } from '../../common/live-stream';
 import { YupValidationPipe } from '../../common/yup-validation.pipe';
 import { APP_CONFIG, type AppConfig } from '../../config/config';
 import { logger } from '../../logging/logger';
@@ -396,12 +397,12 @@ export class EventScannersController {
   @ClientRoute(EVENT_ROUTES.view)
   async feed(@Req() req: Request, @Param('id', ParseIntPipe) id: number): Promise<Observable<MessageEvent>> {
     await this.event(ctx(req).org.id, id);
-    return merge(
+    return withPings(
       this.live.feed.pipe(
         filter((m) => m.eventId === id),
         map((m) => ({ type: 'change', data: m }) as MessageEvent),
       ),
-      interval(25_000).pipe(map(() => ({ type: 'ping', data: '' }) as MessageEvent)),
+      this.live.feed,
     );
   }
 }

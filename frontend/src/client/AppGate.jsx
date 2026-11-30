@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { InstallApp } from './components/InstallApp.jsx';
 import { authHttp, useConfigQuery, useMeQuery, useSetActiveBusinessMutation } from './api.js';
 import { bookingsBase, go, PRODUCT, signInUrl, surface, welcomeUrl } from './lib/surface.js';
 import { usePathname } from '../lib/router.js';
 import { Button, Icon, ICONS, Loading, NavLink } from './ui.jsx';
 import { useChatLive, useChatUnread } from './lib/chatLive.js';
+
+// Loads after the page (customers' public pages never need it).
+const ChatDock = lazy(() => import('./components/ChatDock.jsx'));
 
 // Signed-in pages: makes sure there is a session and a business, sends packaged clients to the
 // portal, then renders the shell (standalone Bookings or the client portal) around the page.
@@ -70,7 +73,7 @@ const BOOKINGS_NAV = [
   { href: '/schedule', label: 'Schedule', icon: ICONS.clock, need: 'bookings.view' },
   { href: '/page', label: 'Booking page', icon: ICONS.palette, need: 'bookings.view' },
   { href: '/team', label: 'Team', icon: ICONS.users, need: 'team.view' },
-  { href: '/plan', label: 'Plan', icon: ICONS.star },
+  { href: '/plan', label: 'Plan', icon: ICONS.star, need: 'plan.view' },
   { href: '/account', label: 'Account', icon: ICONS.user },
 ];
 
@@ -145,9 +148,9 @@ function Shell({ shell, me, cfg, children }) {
   const [menu, setMenu] = useState(false);
   const inBookings = path === bookingsBase || path.startsWith(`${bookingsBase}/`);
   const nav = BOOKINGS_NAV.filter((n) => !n.need || me.business.permissions.includes(n.need));
-  // The team chat: live everywhere in the app, unread count in the menu.
-  const chatOn = !!me.business;
-  useChatLive(chatOn);
+  // The team chat (part of the Bookings app): live everywhere, with alerts and unread counts.
+  const chatOn = me.business.apps.some((a) => a.key === 'bookings' && a.enabled);
+  useChatLive(chatOn, me);
   const unread = useChatUnread(chatOn);
   const links = (
     <>
@@ -207,8 +210,14 @@ function Shell({ shell, me, cfg, children }) {
         <nav className={`w-52 shrink-0 flex-col gap-1 mobile:fixed mobile:inset-x-0 mobile:top-14 mobile:z-10 mobile:w-full mobile:border-b mobile:border-line mobile:bg-surface mobile:p-3 ${menu ? 'flex' : 'flex mobile:hidden'}`} onClick={() => setMenu(false)} aria-label="Main">
           {links}
         </nav>
-        <main className="min-w-0 flex-1">{children}</main>
+        {/* Room at the end for the chat button. */}
+        <main className={`min-w-0 flex-1 ${chatOn ? 'pb-20' : ''}`}>{children}</main>
       </div>
+      {chatOn && path !== `${bookingsBase}/chat` && (
+        <Suspense fallback={null}>
+          <ChatDock unread={unread} businessId={me.business.id} />
+        </Suspense>
+      )}
     </div>
   );
 }

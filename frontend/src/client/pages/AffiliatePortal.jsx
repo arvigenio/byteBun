@@ -211,6 +211,8 @@ function Home() {
 function SignIn() {
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState(null);
+  // Not accepted yet: the server emailed a sign-up link instead of a code.
+  const [invited, setInvited] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [send, sendState] = useAffiliateCodeMutation();
@@ -221,6 +223,8 @@ function SignIn() {
     const r = await send(email.trim());
     if (r.error) return setError(r.error.fields?.email ?? r.error.message);
     setSentTo(email.trim());
+    setInvited(r.data?.sent === 'invitation');
+    if (invited) toast.info('If your last link is more than 2 minutes old, a new one is on its way.');
     setCode('');
   };
   const check = async (e) => {
@@ -229,6 +233,34 @@ function SignIn() {
     const r = await verify({ email: sentTo, code: code.trim() });
     if (r.error) setError(r.error.fields?.code ?? r.error.message);
   };
+  const other = () => (setSentTo(null), setInvited(false), setError(null));
+  if (invited)
+    return (
+      <Shell>
+        <div className="mx-auto max-w-sm">
+          <Card title="Check your email" description="You have an affiliate invitation waiting.">
+            <div className="flex flex-col gap-4 text-sm">
+              <p>
+                You haven’t accepted your invitation yet, so we emailed a sign-up link to <strong className="break-words">{sentTo}</strong> instead of a code.
+              </p>
+              <p>
+                Open the newest email and choose <strong>Accept and sign up</strong>. You’ll be signed in right after, and next time you’ll get a code here.
+              </p>
+              {error && <p role="alert" className="text-danger">{error}</p>}
+              <p className="text-[13px] text-muted">Can’t find it? Check your spam folder, or wait 2 minutes and send it again. Only the newest link works.</p>
+              <div className="flex justify-between">
+                <button type="button" className="cursor-pointer text-brand hover:underline" onClick={other}>
+                  Use another email
+                </button>
+                <button type="button" className="cursor-pointer text-brand hover:underline disabled:opacity-50" disabled={sendState.isLoading} onClick={ask}>
+                  Send the link again
+                </button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </Shell>
+    );
   return (
     <Shell>
       <div className="mx-auto max-w-sm">
@@ -251,13 +283,16 @@ function SignIn() {
                 Sign in
               </Button>
               <div className="flex justify-between text-sm">
-                <button type="button" className="cursor-pointer text-brand hover:underline" onClick={() => (setSentTo(null), setError(null))}>
+                <button type="button" className="cursor-pointer text-brand hover:underline" onClick={other}>
                   Use another email
                 </button>
                 <button type="button" className="cursor-pointer text-brand hover:underline" onClick={ask}>
                   Send a new code
                 </button>
               </div>
+              <p className="text-[13px] text-muted">
+                <strong>No code?</strong> Check your spam folder, and use the same email your affiliate invitation was sent to.
+              </p>
             </form>
           )}
         </Card>

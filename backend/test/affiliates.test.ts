@@ -266,10 +266,43 @@ describe('Event affiliates and the affiliate portal', () => {
     assert.equal(me.body.earnings.find((x: { currency: string }) => x.currency === 'PHP').pending, '₱180');
   });
 
+  it('asking to sign in before accepting emails the sign-up link again', async () => {
+    const a = await admin();
+    await a.post('/api/admin/affiliates', { firstName: 'Noa', lastName: 'Lim', email: 'noa@aff.test', phone: '+63 917 111 2222', discountPercent: 10, commissionPercent: 10 });
+    const { b } = await newBusiness();
+    const ev = await paidEvent(b, 'masterclass', 1000, 'Masterclass');
+    assert.equal((await b.post(`/api/client/bookings/events/${ev.id}/affiliates`, { firstName: 'Noa', lastName: 'Lim', email: 'noa@aff.test', phone: '+63 917 000 0000', discountPercent: 5, commissionPercent: 10 })).status, 201);
+    const proposals = () => mailsTo('noa@aff.test').filter((m) => m.subject.includes('affiliate proposal'));
+    await waitForMail(() => proposals().length === 2);
+    const old = linkToken(proposals().find((m) => m.subject.includes('Masterclass'))!.html!);
+
+    const p = agentFor(AFFILIATES);
+    const ask = async (sent = 'invitation') => assert.deepEqual((await p.post('/api/affiliate/auth/code', { email: 'noa@aff.test' })).body, { sent });
+    await ask();
+    assert.equal(proposals().length, 2, 'just sent: not again');
+
+    // Later: a fresh link for each open proposal; the old ones stop working.
+    const past = new Date(Date.now() - 10 * 60_000);
+    await db.planAffiliate.updateMany({ data: { invitedAt: past } });
+    await db.eventAffiliate.updateMany({ data: { invitedAt: past, inviteExpiresAt: past } });
+    await ask();
+    await waitForMail(() => proposals().length === 4);
+    await ask();
+    assert.equal(proposals().length, 4, 'not over and over');
+    assert.equal(mailsTo('noa@aff.test').filter((m) => m.subject.includes('sign-in code')).length, 0);
+    const fresh = linkToken(proposals().slice(2).find((m) => m.subject.includes('Masterclass'))!.html!);
+    assert.equal((await p.get(`/api/affiliate/invite?t=${encodeURIComponent(old)}`)).status, 404);
+    assert.equal((await p.post('/api/affiliate/join', { token: fresh, firstName: 'Noa', lastName: 'Lim', phone: '+63 917 000 0000', payoutMethod: 'ewallet', payoutProvider: 'GCash', payoutAccountName: 'Noa Lim', payoutAccountNumber: '09170000000' })).status, 200);
+
+    // Signed up: a code from now on.
+    await ask('code');
+    await waitForMail((m) => [m.to].flat().includes('noa@aff.test') && m.subject.startsWith('Your Byte Bun affiliate sign-in code'));
+  });
+
   it('portal sign-in: emailed code, wrong codes, only people who signed up; sign-out', async () => {
     const p = agentFor(AFFILIATES);
     assert.equal((await p.get('/api/affiliate/me')).status, 401);
-    assert.equal((await p.post('/api/affiliate/auth/code', { email: 'nobody@x.test' })).status, 200, 'same answer for unknown emails');
+    assert.deepEqual((await p.post('/api/affiliate/auth/code', { email: 'nobody@x.test' })).body, { sent: 'code' }, 'same answer for unknown emails as for affiliates');
     assert.equal(mailsTo('nobody@x.test').length, 0);
 
     const a = await admin();

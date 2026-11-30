@@ -8,7 +8,7 @@ import { contrast, inkOn, isHex } from '../lib/color.js';
 import { pageSchema } from '../lib/schemas.js';
 import { bookingsBase } from '../lib/surface.js';
 import { Button, Card, Field, Input, LinkButton, Loading, Notice, PageHeader, Select, Textarea } from '../ui.jsx';
-import { can } from './BookingsApp.jsx';
+import { can, SeePlan } from './BookingsApp.jsx';
 
 // The public booking page: name, link, instructions, colors (free: primary color; paid: all
 // colors, theme, font, button style, and no "Powered by" footer), and contact. Reminders and
@@ -177,9 +177,11 @@ function PageForm({ data, cfg, edit }) {
                   </Field>
                 </div>
               ) : (
-                <LinkButton href={`${bookingsBase}/plan`} variant="primary" className="w-full">
-                  See plans
-                </LinkButton>
+                <SeePlan>
+                  <LinkButton href={`${bookingsBase}/plan`} variant="primary" className="w-full">
+                    See plans
+                  </LinkButton>
+                </SeePlan>
               )}
             </Card>
             <p className="text-xs text-faint">Preview: open your page in a new tab after saving ({name}).</p>

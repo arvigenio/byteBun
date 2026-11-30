@@ -120,6 +120,94 @@ describe('custom roles', () => {
   });
 });
 
+describe('the plan', () => {
+  it('is seen by owners, admins and the custom roles it is assigned to', async () => {
+    const { b } = await newBusiness();
+    const see = async (who: Client) => [(await who.get('/api/client/me')).body.business.permissions.includes('plan.view'), (await who.get('/api/client/billing/checkout')).status];
+    const role = await b.post('/api/client/team/roles', { name: 'Bookkeeper', permissions: ['bookings.view', 'plan.view'] });
+    assert.deepEqual(role.body.permissions, ['bookings.view', 'plan.view']);
+    const adam = await join(b, 'adam@clinic.test', 'admin');
+    const staff = await join(b, 'sam@clinic.test');
+    const keeper = await join(b, 'kim@clinic.test', 'staff', role.body.id);
+    assert.deepEqual(await see(b), [true, 200]);
+    assert.deepEqual(await see(adam), [true, 200]);
+    assert.deepEqual(await see(staff), [false, 403]);
+    assert.deepEqual(await see(keeper), [true, 200]);
+    // Seeing isn't paying.
+    assert.equal((await keeper.post('/api/client/billing/promo', { planCode: 'bookings', cycle: 'monthly', promoCode: 'X' })).status, 403);
+    // Unassigned: gone at once.
+    await b.patch(`/api/client/team/roles/${role.body.id}`, { permissions: ['bookings.view'] });
+    assert.deepEqual(await see(keeper), [false, 403]);
+  });
+});
+
+describe('pending invitations at sign-in', () => {
+  const kimInvite = { email: 'kim@clinic.test', role: 'staff' };
+
+  it('lists only your own open invitations, and joining empties the list', async () => {
+    const { b } = await newBusiness();
+    const desk = await b.post('/api/client/team/roles', { name: 'Front desk', permissions: ['bookings.manage'] });
+    const inv = await b.post('/api/client/team/invitations', { ...kimInvite, teamRoleId: desk.body.id });
+    assert.equal((await client().get('/api/client/invitations')).status, 401);
+
+    // No emailed link used: they just sign in.
+    const kim = await signIn('kim@clinic.test');
+    assert.equal((await kim.get('/api/client/me')).body.business, null);
+    const list = await kim.get('/api/client/invitations');
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.body, [{ id: inv.body.id, businessName: 'Smile Clinic', role: 'staff', roleName: 'Front desk', inviter: 'Olivia' }]);
+    const other = await signIn('other@clinic.test');
+    assert.deepEqual((await other.get('/api/client/invitations')).body, [], 'never someone else’s');
+
+    assert.equal((await kim.post(`/api/client/invitations/${inv.body.id}/accept`)).status, 200);
+    assert.deepEqual((await kim.get('/api/client/invitations')).body, []);
+    assert.equal((await kim.get('/api/client/me')).body.business.roleName, 'Front desk');
+  });
+
+  it('leaves out cancelled and expired invitations and unavailable businesses', async () => {
+    const { b, orgId } = await newBusiness();
+    const first = await b.post('/api/client/team/invitations', kimInvite);
+    const kim = await signIn('kim@clinic.test');
+    const count = async () => (await kim.get('/api/client/invitations')).body.length;
+    assert.equal(await count(), 1);
+    assert.equal((await b.delete(`/api/client/team/invitations/${first.body.id}`)).status, 200);
+    assert.equal(await count(), 0, 'cancelled');
+
+    const second = await b.post('/api/client/team/invitations', kimInvite);
+    assert.equal(await count(), 1);
+    await db.accountStatus.upsert({ where: { organizationId: orgId }, create: { organizationId: orgId, status: 'deactivated' }, update: { status: 'deactivated' } });
+    assert.equal(await count(), 0, 'business unavailable');
+    await db.accountStatus.update({ where: { organizationId: orgId }, data: { status: 'active' } });
+    assert.equal(await count(), 1);
+    await db.invitation.update({ where: { id: second.body.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    assert.equal(await count(), 0, 'expired');
+  });
+
+  it('creating a business declines the invitation; they can be invited again', async () => {
+    const { b } = await newBusiness();
+    await b.post('/api/client/team/invitations', { email: 'lee@clinic.test', role: 'staff' });
+    const inv = await b.post('/api/client/team/invitations', kimInvite);
+    const kim = await signIn('kim@clinic.test');
+    const kimStudio = { firstName: 'Kim', businessName: 'Kim Studio', slug: 'kim-studio', timeZone: 'UTC' };
+    // A setup that fails declines nothing.
+    assert.equal((await kim.post('/api/client/onboarding', { ...kimStudio, slug: 'smile-clinic' })).status, 409);
+    assert.equal((await kim.get('/api/client/invitations')).body.length, 1);
+
+    assert.equal((await kim.post('/api/client/onboarding', kimStudio)).status, 201);
+    assert.deepEqual((await kim.get('/api/client/invitations')).body, []);
+    assert.equal((await db.invitation.findUniqueOrThrow({ where: { id: inv.body.id } })).status, 'rejected');
+    assert.equal((await kim.post(`/api/client/invitations/${inv.body.id}/accept`)).body.error, 'invalid_invitation');
+    const pending = (await b.get('/api/client/team')).body.invitations.map((i: { email: string }) => i.email);
+    assert.deepEqual(pending, ['lee@clinic.test'], 'other people’s invitations stay');
+
+    const again = await b.post('/api/client/team/invitations', kimInvite);
+    assert.equal(again.status, 201, JSON.stringify(again.body));
+    assert.equal((await kim.post(`/api/client/invitations/${again.body.id}/accept`)).status, 200);
+    const me = (await kim.get('/api/client/me')).body;
+    assert.deepEqual([me.business.name, me.businesses.length], ['Smile Clinic', 2]);
+  });
+});
+
 describe('event assignments', () => {
   it('everyone except owners and admins sees only the events they are assigned to', async () => {
     const { b } = await newBusiness();

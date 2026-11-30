@@ -12,7 +12,7 @@ import { can } from './BookingsApp.jsx';
 // made by owners and admins. Everyone except owners and admins works only on the events they're
 // assigned to (each event's Team tab).
 
-const ROLE_HINT = { owner: 'Everything, including the plan', admin: 'Everything except the plan; every event', staff: 'Bookings, plus attendees and payments of their events' };
+const ROLE_HINT = { owner: 'Everything, including the plan', admin: 'Everything except the plan; every event', staff: 'Bookings, plus attendees and payments of their events; not the plan' };
 /** A role picker's value: owner | admin | staff | role:{id}. */
 const valueOf = (role, teamRoleId) => (role === 'staff' && teamRoleId ? `role:${teamRoleId}` : role);
 const parse = (v) => (v.startsWith('role:') ? { role: 'staff', teamRoleId: Number(v.slice(5)) } : { role: v, teamRoleId: null });

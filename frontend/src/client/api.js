@@ -50,6 +50,8 @@ export const api = createApi({
     cancelInvite: b.mutation({ query: (id) => ({ url: `/client/team/invitations/${encodeURIComponent(id)}`, method: 'delete' }), invalidatesTags: ['Team'] }),
     setRole: b.mutation({ query: ({ id, role }) => ({ url: `/client/team/members/${encodeURIComponent(id)}`, method: 'patch', body: { role } }), invalidatesTags: ['Team'] }),
     removeMember: b.mutation({ query: (id) => ({ url: `/client/team/members/${encodeURIComponent(id)}`, method: 'delete' }), invalidatesTags: ['Team'] }),
+    // Not tagged 'Me': accepting one must not empty the list while the app opens.
+    myInvitations: b.query({ query: () => ({ url: '/client/invitations' }) }),
     invitation: b.query({ query: (id) => ({ url: `/client/invitations/${encodeURIComponent(id)}` }) }),
     acceptInvitation: b.mutation({ query: (id) => ({ url: `/client/invitations/${encodeURIComponent(id)}/accept`, method: 'post' }), invalidatesTags: ['Me'] }),
 
@@ -214,6 +216,7 @@ export const {
   useCancelInviteMutation,
   useSetRoleMutation,
   useRemoveMemberMutation,
+  useMyInvitationsQuery,
   useInvitationQuery,
   useAcceptInvitationMutation,
   useOverviewQuery,

@@ -8,7 +8,7 @@ import { addDays, fmtDate, fmtLongDate, fmtTime, todayIn } from '../lib/format.j
 import { bookingSchema } from '../lib/schemas.js';
 import { bookingsBase } from '../lib/surface.js';
 import { Badge, Button, Checkbox, Dialog, Empty, Field, Icon, IconButton, ICONS, Input, LinkButton, Loading, Notice, PageHeader, Select, Spinner, Textarea, useConfirm } from '../ui.jsx';
-import { can } from './BookingsApp.jsx';
+import { can, SeePlan } from './BookingsApp.jsx';
 import { CheckInPage } from './CheckInPage.jsx';
 
 const VIEWS = [
@@ -423,9 +423,11 @@ function UsageBar({ used, limit }) {
           </strong>{' '}
           free bookings used this month{used >= limit ? ': your booking page is paused until the 1st.' : ' (cancelled bookings count too).'}
         </span>
-        <LinkButton href={`${bookingsBase}/plan`} size="sm">
-          Upgrade
-        </LinkButton>
+        <SeePlan>
+          <LinkButton href={`${bookingsBase}/plan`} size="sm">
+            Upgrade
+          </LinkButton>
+        </SeePlan>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/60">
         <div className="h-full rounded-full bg-current" style={{ width: `${pct}%` }} />

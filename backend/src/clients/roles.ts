@@ -4,7 +4,7 @@
 // Built-in roles (members.role, also Better Auth's organization roles):
 //   owner  everything, including the plan and the account itself (one or more owners)
 //   admin  everything except the plan and the account (can't touch owners)
-//   staff  bookings, and the events they're assigned to (attendees, payments)
+//   staff  bookings, and the events they're assigned to (attendees, payments); not the plan
 // Custom roles (booking.team_roles, made by owners and admins on the Team page): a name and a
 // set of the permissions below. A member on a custom role has members.role = 'staff' and
 // members.team_role_id set; their permissions are the custom role's.
@@ -43,6 +43,12 @@ export const PERMISSION_CATALOG = [
     group: 'Team',
     items: [
       { key: 'team.view', label: 'See the team', hint: 'Who is on the team (inviting and roles: owners and admins)' },
+    ],
+  },
+  {
+    group: 'Plan',
+    items: [
+      { key: 'plan.view', label: 'See the plan', hint: 'The Plan page: plans, prices and plan payments (paying and changing it: owners)' },
     ],
   },
 ] as const;

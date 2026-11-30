@@ -62,7 +62,7 @@ export class TeamRolesController {
       builtIn: [
         { key: 'owner', name: 'Owner', hint: 'Everything, including the plan. Sees every event.' },
         { key: 'admin', name: 'Admin', hint: 'Everything except the plan. Sees every event.' },
-        { key: 'staff', name: 'Staff', hint: 'Bookings, plus attendees and payments of their assigned events.' },
+        { key: 'staff', name: 'Staff', hint: 'Bookings, plus attendees and payments of their assigned events. Not the plan.' },
       ],
       roles: roles.map((r) => ({ id: r.id, name: r.name, permissions: r.permissions, members: counts.find((x) => x.teamRoleId === r.id)?._count._all ?? 0 })),
     };

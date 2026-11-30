@@ -12,8 +12,9 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, type MessageEvent, Param, ParseIntPipe, Post, Query, Req, Res, Sse, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
-import { filter, finalize, interval, map, merge, type Observable } from 'rxjs';
+import { filter, finalize, map, type Observable } from 'rxjs';
 import * as yup from 'yup';
+import { withPings } from '../../common/live-stream';
 import { YupValidationPipe } from '../../common/yup-validation.pipe';
 import { UPLOAD_OPTIONS, type UploadedFileLike } from '../booking/payment-files';
 import { ClientRoute, type ClientContext } from '../client-context';
@@ -84,12 +85,12 @@ export class ChatController {
   stream(@Req() req: Request): Observable<MessageEvent> {
     const c = ctx(req);
     this.chat.connected(c.user.id, 1);
-    return merge(
+    return withPings(
       this.chat.live.pipe(
         filter((m) => m.orgId === c.org.id && m.to.includes(c.user.id)),
         map((m) => ({ type: m.type, data: { room: m.room ?? null, data: m.data ?? null } }) as MessageEvent),
       ),
-      interval(25_000).pipe(map(() => ({ type: 'ping', data: '' }) as MessageEvent)),
+      this.chat.live,
     ).pipe(finalize(() => this.chat.connected(c.user.id, -1)));
   }
 }

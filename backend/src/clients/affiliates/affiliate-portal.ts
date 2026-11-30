@@ -10,7 +10,8 @@
 //
 //   GET  /api/affiliate/invite?t=          the offer behind a sign-up link
 //   POST /api/affiliate/join               { token, firstName, lastName, phone, payout... }
-//   POST /api/affiliate/auth/code          { email }   always 200 (doesn't tell who is an affiliate)
+//   POST /api/affiliate/auth/code          { email }   always 200: { sent: 'invitation' } = not accepted yet, so a sign-up
+//                                          link instead of a code; 'code' for everyone else (known or not)
 //   POST /api/affiliate/auth/verify        { email, code }
 //   POST /api/affiliate/auth/sign-out
 //   GET  /api/affiliate/me                 the dashboard
@@ -30,14 +31,16 @@ import { eventAffiliateRows, PENDING_STATUSES } from '../booking/event-affiliate
 import { zoneOf } from '../booking/events';
 import { formatMoney } from '../booking/money';
 import { ClientsDb } from '../clients-db';
-import { num, parseInviteToken, payoutOf, percentLabel, sameHash, sha256, usd } from './affiliate-common';
-import { affiliateCodeMail, affiliateWelcomeMail, type AffiliateOffer } from './affiliate-emails';
+import { longDate, newInvite, num, parseInviteToken, payoutOf, percentLabel, sameHash, sha256, usd } from './affiliate-common';
+import { affiliateCodeMail, affiliateProposalMail, affiliateWelcomeMail, type AffiliateOffer } from './affiliate-emails';
 import { planOffer } from './affiliates.service';
 
 export const AFFILIATE_COOKIE = 'bb_affiliate';
 const SESSION_DAYS = 30;
 const CODE_MINUTES = 10;
 const CODE_TRIES = 5;
+/** Asking to sign in before accepting renews the proposal's link, at most this often. */
+const RENEW_AFTER_MS = 2 * 60_000;
 
 const text = (max: number) => yup.string().trim().max(max, `At most ${max} characters.`);
 const payoutFields = {
@@ -173,16 +176,42 @@ export class AffiliatePortal {
 
   // ---- Sign-in ----
 
-  async sendCode(email: string) {
+  /** What the person should look for in their inbox. */
+  async sendCode(email: string): Promise<'code' | 'invitation'> {
     const a = await this.db.affiliate.findUnique({ where: { email } });
-    // Unknown, or never accepted anything: the same answer, no email.
+    // Unknown: the same answer, no email. Never accepted anything: their sign-up link again.
     if (!a?.joinedAt) {
-      logger.info({ known: !!a }, 'Affiliate code asked for an email that can’t sign in');
-      return;
+      const r = a ? await this.renewProposals(a.id) : { open: 0, sent: 0 };
+      logger.info({ known: !!a, ...r }, 'Affiliate code asked for an email that can’t sign in');
+      return r.open ? 'invitation' : 'code';
     }
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.db.affiliate.update({ where: { id: a.id }, data: { loginCodeHash: sha256(`${a.id}:${code}`), loginCodeExpiresAt: new Date(Date.now() + CODE_MINUTES * 60_000), loginAttempts: 0 } });
     this.mailer.sendInBackground(affiliateCodeMail(this.cfg, a.email, code, CODE_MINUTES));
+    return 'code';
+  }
+
+  /** Emails a new link for every proposal still waiting for an answer (unless one just went out). */
+  private async renewProposals(affiliateId: number) {
+    const now = new Date();
+    const justSent = new Date(now.getTime() - RENEW_AFTER_MS);
+    const open = { affiliateId, status: 'invited' };
+    const [plans, events] = await Promise.all([
+      this.db.planAffiliate.findMany({ where: open, include: { affiliate: true } }),
+      this.db.eventAffiliate.findMany({ where: { ...open, event: { endsAt: { gt: now } } }, include: { promo: true, event: true } }),
+    ]);
+    let sent = 0;
+    const renew = async (update: (data: { inviteHash: string; inviteExpiresAt: Date; invitedAt: Date }) => Promise<{ count: number }>, token: string, offer: AffiliateOffer) => {
+      const inv = newInvite();
+      // Conditional: accepted or renewed a moment ago = leave it.
+      const { count } = await update({ inviteHash: inv.hash, inviteExpiresAt: inv.expiresAt, invitedAt: now });
+      if (!count) return;
+      this.mailer.sendInBackground(affiliateProposalMail(this.cfg, offer, { url: `${this.portalUrl}join#t=${token}.${inv.secret}`, expires: longDate(inv.expiresAt) }));
+      sent++;
+    };
+    for (const g of plans) await renew((data) => this.db.planAffiliate.updateMany({ where: { ...open, invitedAt: { lt: justSent }, id: g.id }, data }), `p${g.id}`, planOffer(g.affiliate, g));
+    for (const a of events) await renew((data) => this.db.eventAffiliate.updateMany({ where: { ...open, invitedAt: { lt: justSent }, id: a.id }, data }), `e${a.id}`, await this.eventOffer(a));
+    return { open: plans.length + events.length, sent };
   }
 
   async verify(email: string, code: string) {
@@ -365,8 +394,7 @@ export class AffiliatePortalController {
   @HttpCode(200)
   @StrictRateLimit()
   async code(@Body(new YupValidationPipe(emailSchema)) body: yup.InferType<typeof emailSchema>) {
-    await this.portal.sendCode(body.email);
-    return { sent: true };
+    return { sent: await this.portal.sendCode(body.email) };
   }
 
   @Post('auth/verify')

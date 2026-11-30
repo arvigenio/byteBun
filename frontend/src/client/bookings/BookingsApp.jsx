@@ -11,6 +11,7 @@ import { ServicesPage } from './ServicesPage.jsx';
 import { TeamPage } from './TeamPage.jsx';
 import { ChatPage } from './ChatPage.jsx';
 import { useMeQuery } from '../api.js';
+import { Empty } from '../ui.jsx';
 
 // The Bookings app's pages. Same components in the standalone app (/app/*) and the portal
 // (/bookings/*); `sub` is the path after that base.
@@ -45,7 +46,7 @@ export function BookingsApp({ sub }) {
     case '/chat':
       return <ChatPage />;
     case '/plan':
-      return <PlanPage />;
+      return can(me, 'plan.view') ? <PlanPage /> : <Empty title="You don’t have access to the plan">Ask an owner or admin to add it to your role.</Empty>;
     case '/account':
       return <AccountPage />;
     default: {
@@ -58,3 +59,9 @@ export function BookingsApp({ sub }) {
 
 /** Can the signed-in member do this? (The API checks again.) */
 export const can = (me, permission) => me?.business?.permissions?.includes(permission);
+
+/** Links to the Plan page: only for people whose role sees it. */
+export function SeePlan({ children }) {
+  const { data: me } = useMeQuery();
+  return can(me, 'plan.view') ? children : null;
+}

@@ -13,7 +13,8 @@ createRoot(document.getElementById('root')).render(
       <AskProvider>
         <ClientApp />
       </AskProvider>
-      <Toaster position="top-center" richColors closeButton />
+      {/* Bottom-right toasts (new chat messages) sit beside the chat button and heads. */}
+      <Toaster position="top-center" offset={{ bottom: 16, right: 88 }} richColors closeButton />
     </Provider>
   </StrictMode>,
 );

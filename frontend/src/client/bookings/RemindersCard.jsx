@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useSaveSettingsMutation } from '../api.js';
 import { bookingsBase } from '../lib/surface.js';
 import { Button, Card, Checkbox, Field, Input, LinkButton, Select } from '../ui.jsx';
+import { SeePlan } from './BookingsApp.jsx';
 
 // Reminders to customers, the no-show follow-up, and alerts to the owner (backend:
 // clients/booking/reminders.ts and notifications.ts). The API checks the plan again.
@@ -95,9 +96,11 @@ export function RemindersCard({ data, edit }) {
               <Checkbox label="1 day before (email)" checked={has(1440)} onChange={(e) => toggleFree(1440, e.target.checked)} />
               <p className="text-[13px] text-faint">
                 Premium and Growth: up to 3 reminders, down to 1 hour before, by email or WhatsApp.{' '}
-                <a className="text-brand underline" href={`${bookingsBase}/plan`}>
-                  See plans
-                </a>
+                <SeePlan>
+                  <a className="text-brand underline" href={`${bookingsBase}/plan`}>
+                    See plans
+                  </a>
+                </SeePlan>
               </p>
             </div>
           )}
@@ -129,11 +132,13 @@ export function RemindersCard({ data, edit }) {
               {(a) => <Input {...a} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} />}
             </Field>
           ) : (
-            <div className="mt-3">
-              <LinkButton href={`${bookingsBase}/plan`} size="sm">
-                WhatsApp alerts: Bookings Pro
-              </LinkButton>
-            </div>
+            <SeePlan>
+              <div className="mt-3">
+                <LinkButton href={`${bookingsBase}/plan`} size="sm">
+                  WhatsApp alerts: Bookings Pro
+                </LinkButton>
+              </div>
+            </SeePlan>
           )}
         </div>
       </fieldset>

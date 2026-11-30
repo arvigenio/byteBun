@@ -34,7 +34,6 @@ import { AffiliatesService, type AffiliateSort } from './affiliates.service';
 const actor = (req: Request) => ({ email: req.admin!.user.email });
 const ctx = (req: Request) => req.client as ClientContext;
 const OWNER = { permission: 'account.manage' } as const;
-const MEMBER = {} as const;
 
 const optional = (max: number) =>
   yup
@@ -196,7 +195,7 @@ export class ClientBillingController {
   constructor(private readonly svc: AffiliatesService) {}
 
   @Get('checkout')
-  @ClientRoute(MEMBER)
+  @ClientRoute({ permission: 'plan.view' })
   checkout(@Req() req: Request) {
     return this.svc.checkout(ctx(req).org.id);
   }

@@ -6,13 +6,14 @@
 //   GET    /api/client/profile                      the signed-in person (email read-only)
 //   PATCH  /api/client/profile          { firstName, lastName?, phone? }   (never the email)
 //   PATCH  /api/client/business         { name }  the company name (owners, admins)
-//   POST   /api/client/onboarding       { firstName, lastName?, businessName, slug, timeZone }  -> new business (free plan)
+//   POST   /api/client/onboarding       { firstName, lastName?, businessName, slug, timeZone }  -> new business (free plan); declines the person's pending invitations
 //   POST   /api/client/active-business  { organizationId }
 //   GET    /api/client/team                         members + pending invitations
 //   POST   /api/client/team/invitations { email, role }
 //   DELETE /api/client/team/invitations/:id
 //   PATCH  /api/client/team/members/:id { role }
 //   DELETE /api/client/team/members/:id
+//   GET    /api/client/invitations                  the signed-in person's pending invitations
 //   GET    /api/client/invitations/:id              for the signed-in invitee
 //   POST   /api/client/invitations/:id/accept
 import crypto from 'node:crypto';
@@ -165,6 +166,8 @@ export class AccountsController {
       await tx.bookingSettings.create({ data: { organizationId: id, slug: body.slug, businessName: body.businessName, timeZone: body.timeZone, contactEmail: s.user.email } });
       await tx.weeklyHours.createMany({ data: DEFAULT_HOURS.map((h) => ({ ...h, organizationId: id })) });
       await tx.session.update({ where: { id: s.sessionId }, data: { activeOrganizationId: id } });
+      // They chose their own business over joining a team (the setup page says so).
+      await tx.invitation.updateMany({ where: { email: s.user.email.toLowerCase(), status: 'pending' }, data: { status: 'rejected' } });
     });
     logger.info({ org: id, slug: body.slug }, 'Client business created (free plan)');
     return { ok: true, organizationId: id };
@@ -312,6 +315,34 @@ export class AccountsController {
       throw new ApiError(403, { error: 'wrong_account', message: `This invitation is for ${inv.email}. Sign in with that email address to accept it.` });
     }
     return inv;
+  }
+
+  /** Asked before the new business setup: join the team(s) that invited them, or create a business? */
+  @Get('invitations')
+  @ClientRoute({ signedInOnly: true })
+  async myInvitations(@Req() req: Request) {
+    const { user } = req.clientSession!;
+    const rows = await this.db.invitation.findMany({
+      where: {
+        // Better Auth stores invitation emails in lower case.
+        email: user.email.toLowerCase(),
+        status: 'pending',
+        expiresAt: { gt: new Date() },
+        organization: { members: { none: { userId: user.id } } },
+      },
+      include: { organization: true, teamRole: { select: { name: true } }, inviter: { select: { name: true, email: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const statuses = await Promise.all(rows.map((i) => orgStatus(this.db, i.organizationId)));
+    return rows
+      .filter((_, n) => statuses[n] === 'active')
+      .map((i) => ({
+        id: i.id,
+        businessName: i.organization.name,
+        role: i.role,
+        roleName: (i.role === 'staff' && i.teamRole?.name) || ROLE_NAMES[isRole(i.role) ? i.role : 'staff'],
+        inviter: i.inviter.name || i.inviter.email,
+      }));
   }
 
   @Get('invitations/:id')

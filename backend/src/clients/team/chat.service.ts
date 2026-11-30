@@ -8,7 +8,7 @@
 // Live: one SSE stream per signed-in member (ChatController 'stream'); unread counts from
 // chat_reads.last_read_id. Offline: ChatDigestJob emails a summary of unread messages to members
 // who weren't connected, once per message (chat_reads.notified_id).
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { type BeforeApplicationShutdown, Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import { MAILER } from '../../auth/auth.module';
 import type { Mailer } from '../../auth/mailer';
@@ -40,7 +40,7 @@ type Who = Pick<ClientContext, 'org' | 'user' | 'role' | 'allEvents'>;
 type Room = { id: number; kind: string; eventId: number | null; userA: string | null; userB: string | null; organizationId: string };
 
 @Injectable()
-export class ChatService {
+export class ChatService implements BeforeApplicationShutdown {
   readonly live = new Subject<ChatLiveMessage>();
   /** Open streams per user (this process): connected = not emailed. */
   private readonly online = new Map<string, number>();
@@ -49,6 +49,11 @@ export class ChatService {
     private readonly db: ClientsDb,
     private readonly files: PaymentFiles,
   ) {}
+
+  /** Shutting down: end the open streams (browsers reconnect by themselves). */
+  beforeApplicationShutdown() {
+    this.live.complete();
+  }
 
   connected(userId: string, delta: 1 | -1) {
     const n = (this.online.get(userId) ?? 0) + delta;

@@ -51,7 +51,7 @@
 //   GET    /api/public/bookings/:slug/events/:event/registration  (X-Registration-Token)  the attendee's registration
 //   POST   /api/public/bookings/:slug/events/:event/cancel   { token }  free events only: the attendee cancels
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
-import { Body, Controller, Delete, Get, Header, HttpCode, Inject, Injectable, Param, ParseIntPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { type BeforeApplicationShutdown, Body, Controller, Delete, Get, Header, HttpCode, Inject, Injectable, Param, ParseIntPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Subject } from 'rxjs';
 import * as yup from 'yup';
@@ -576,10 +576,15 @@ export interface EventLiveMessage {
 
 /** The live feed of every event (one process; the pages listen through EventsLiveController). */
 @Injectable()
-export class EventLive {
+export class EventLive implements BeforeApplicationShutdown {
   readonly feed = new Subject<EventLiveMessage>();
   emit(m: EventLiveMessage) {
     this.feed.next(m);
+  }
+
+  /** Shutting down: end the open streams (browsers reconnect by themselves). */
+  beforeApplicationShutdown() {
+    this.feed.complete();
   }
 }
 
