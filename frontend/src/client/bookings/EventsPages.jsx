@@ -41,6 +41,7 @@ import { ActivityDialog } from './TicketActivity.jsx';
 import { RowMenu } from '../components/RowMenu.jsx';
 import { PromoCodesCard } from './PromoCodes.jsx';
 import { EventAffiliatesTab } from './EventAffiliates.jsx';
+import { SHOW_AFFILIATES } from '../../lib/features.js';
 import { EventTeamTab } from './EventTeam.jsx';
 import { PriorityTabs } from '../components/PriorityTabs.jsx';
 import { EventMediaCard } from './EventMedia.jsx';
@@ -789,12 +790,12 @@ export function EventDetail({ id }) {
       <PriorityTabs label="Event" value={tab} onChange={setTab} tabs={[
           ['attendees', `Attendees (${tickets.filter((t) => ['confirmed', 'pending', 'reserved', 'review', 'rejected'].includes(t.status)).length})`],
           ...(e.format !== 'online' ? [['statuses', 'Statuses'], ['scanners', 'Scanners']] : []),
-          ...(e.kind === 'paid' && promos ? [['promos', 'Promo codes'], ['affiliates', 'Affiliates']] : []),
+          ...(e.kind === 'paid' && promos ? [['promos', 'Promo codes'], ...(SHOW_AFFILIATES ? [['affiliates', 'Affiliates']] : [])] : []),
           ...(e.kind === 'paid' && payments ? [['collections', 'Collections'], ['refunds', 'Refund requests']] : []),
           ['team', 'Team'],
           ['details', 'Details'],
         ]} />
-      {tab === 'team' ? <EventTeamTab e={e} /> : tab === 'promos' && e.kind === 'paid' && promos ? <PromoCodesCard e={e} canEdit={promos} /> : tab === 'affiliates' && e.kind === 'paid' && promos ? <EventAffiliatesTab e={e} canEdit={promos} /> : tab === 'refunds' && e.kind === 'paid' && payments ? <RefundRequestsTab e={e} tz={tz} /> : tab === 'collections' && e.kind === 'paid' && payments ? <EventCollections e={e} tz={tz} /> : tab === 'statuses' && e.format !== 'online' ? <EventStatuses e={e} tickets={tickets} claimables={q.data.claimables ?? []} tz={tz} /> : tab === 'attendees' ? <Attendees e={e} tickets={tickets} taken={taken} tz={tz} /> : tab === 'scanners' && e.format !== 'online' ? <Scanners e={e} canEdit={can(me, 'events.scanners')} tz={tz} /> : <EventEditor e={e} limits={limits} canEdit={edit} taken={taken} hasTickets={tickets.length > 0} tz={tz} channels={q.data.paymentChannels ?? []} />}
+      {tab === 'team' ? <EventTeamTab e={e} /> : tab === 'promos' && e.kind === 'paid' && promos ? <PromoCodesCard e={e} canEdit={promos} /> : SHOW_AFFILIATES && tab === 'affiliates' && e.kind === 'paid' && promos ? <EventAffiliatesTab e={e} canEdit={promos} /> : tab === 'refunds' && e.kind === 'paid' && payments ? <RefundRequestsTab e={e} tz={tz} /> : tab === 'collections' && e.kind === 'paid' && payments ? <EventCollections e={e} tz={tz} /> : tab === 'statuses' && e.format !== 'online' ? <EventStatuses e={e} tickets={tickets} claimables={q.data.claimables ?? []} tz={tz} /> : tab === 'attendees' ? <Attendees e={e} tickets={tickets} taken={taken} tz={tz} /> : tab === 'scanners' && e.format !== 'online' ? <Scanners e={e} canEdit={can(me, 'events.scanners')} tz={tz} /> : <EventEditor e={e} limits={limits} canEdit={edit} taken={taken} hasTickets={tickets.length > 0} tz={tz} channels={q.data.paymentChannels ?? []} />}
     </>
   );
 }
