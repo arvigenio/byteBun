@@ -69,31 +69,62 @@ const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
 const FEATURES = [
   { icon: ICONS.calendar, title: 'Your own booking page', text: 'A clean page at bookings.bytebuntech.com/your-business. Customers pick a service and a time in seconds, on any phone.' },
-  { icon: ICONS.clock, title: 'A schedule that fits your business', text: 'Opening hours per weekday, lunch breaks, slot length, buffers between visits, people per slot and daily limits.' },
+  { icon: ICONS.clock, title: 'A schedule that fits you', text: 'Opening hours, breaks, buffers, people per slot and daily limits. Block holidays or single hours, for everything or just one service.' },
   { icon: ICONS.check, title: 'Never double-booked', text: 'Every booking is checked and saved in one step, so two people can never take the same last place.' },
-  { icon: ICONS.list, title: 'Reminders that cut no-shows', text: 'Automatic email reminders 2 days and 1 day before, each with links to reschedule or cancel.' },
+  { icon: ICONS.mail, title: 'Reminders that cut no-shows', text: 'Automatic email reminders 2 days and 1 day before, each with links to reschedule or cancel.' },
   { icon: ICONS.phone, title: 'Changes without phone calls', text: 'Customers reschedule or cancel from their own private link. Close to the appointment, they’re asked to call you.' },
-  { icon: ICONS.users, title: 'Your whole team', text: 'Invite staff as owner, admin or staff. Everyone sees the schedule; only the right people change settings.' },
-  { icon: ICONS.xCircle, title: 'Block time your way', text: 'Close whole days for holidays, or block specific hours like a staff meeting, for the whole business or just one service.' },
-  { icon: ICONS.grid, title: 'Works like an app', text: 'Add it to your phone’s home screen and check today’s bookings in one tap.' },
+  { icon: ICONS.qr, title: 'QR check-in at the front desk', text: 'In-person bookings come with a QR code. Scan it to mark who arrived, and reschedule anyone who didn’t from the Unattended tab.' },
+  { icon: ICONS.grid, title: 'A dashboard that tells you', text: 'Attended, unattended, upcoming and cancelled at a glance, over a week or up to a year, plus the services people book.' },
+  { icon: ICONS.external, title: 'Works like an app', text: 'Install it on your phone or computer and check today’s bookings in one tap.' },
 ];
 
 // Events: one-time seminars, webinars and classes (booking/events.ts).
 const EVENT_FEATURES = [
-  { icon: ICONS.star, title: 'An event page in minutes', text: 'A step-by-step setup: name, description, date and time zone, onsite with a map pin or online, and how many can join.' },
-  { icon: ICONS.tag, title: 'Free or paid', text: 'Free events: anyone registers. Paid: show your QR codes or bank details, and approve each proof of payment before the QR ticket goes out.' },
-  { icon: ICONS.qr, title: 'QR tickets and scanners', text: 'Attendees get a QR ticket by email (and can download it). Add phone scanners for the door and for freebies like water or snacks.' },
-  { icon: ICONS.users, title: 'Live attendance', text: 'See who checked in as it happens, search registrations, and export everything to Excel, CSV or JSON.' },
+  { icon: ICONS.star, title: 'An event page in minutes', text: 'A step-by-step setup with a cover photo and logo, onsite with a map pin or online. Publish it when you’re ready.' },
+  { icon: ICONS.users, title: 'Several spots at once', text: 'One person can book for the whole group. Every spot gets its own QR ticket, emailed together with a printable PDF.' },
+  { icon: ICONS.qr, title: 'Scanners for the door', text: 'Give your crew phone scanners for attendance and for freebies like water or snacks, each claimed once per attendee.' },
+  { icon: ICONS.eye, title: 'Live attendance', text: 'See who’s in and who has claimed what as it happens, search registrations, and check people in by hand.' },
+  { icon: ICONS.tag, title: 'Promo codes', text: 'For paid events: an amount or a percentage off per spot, one-time, limited or unlimited, with an optional expiry date.' },
+  { icon: ICONS.clock, title: 'Reservations and waitlist', text: 'Spots in paid events are held for 2 hours. If nobody pays, the next person on the waitlist gets the spot and the payment link.' },
+  { icon: ICONS.refund, title: 'Collections and refunds', text: 'A running total of every payment and refund, and refund requests through a private link, with proof of refund sent by email.' },
+  { icon: ICONS.list, title: 'Export everything', text: 'Excel, CSV, JSON, or one zip that also has every proof of payment, in a folder per attendee.' },
+];
+
+// A paid event's registration, start to finish (booking/event-payments.ts).
+const PAID_STEPS = [
+  ['Reserve', 'They enter their details and number of spots. The spots are held for 2 hours.'],
+  ['Pay and upload', 'Your QR codes or bank details are right there. They send a screenshot or PDF of the payment.'],
+  ['You verify', 'Open the proof in the app, then approve it, ask for another one, or reject it.'],
+  ['QR tickets sent', 'Once approved, the confirmation and QR tickets go out by email.'],
+];
+const PAID_ROWS = [
+  { name: 'Maya R.', spots: '2 spots', status: 'Verified', tone: 'bg-brand text-brand-ink' },
+  { name: 'Daniel C.', spots: '1 spot', status: 'For verification', tone: 'bg-accent/20 text-ink' },
+  { name: 'Priya S.', spots: '5 spots', status: 'Reserved', tone: 'bg-brand-soft text-brand' },
+  { name: 'Leo M.', spots: '1 spot', status: 'Waitlist', tone: 'bg-sunken text-muted' },
+];
+
+// The team: custom roles, events people are assigned to, and the team chat (backend clients/team/).
+const TEAM_FEATURES = [
+  { icon: ICONS.user, title: 'Roles you design', text: 'Owner, admin and staff are ready to use. Or make your own, like Front desk or Event crew, and tick what each can see and do.' },
+  { icon: ICONS.star, title: 'The right people on each event', text: 'Assign staff to an event and they see only the events they’re working on.' },
+  { icon: ICONS.chat, title: 'Team chat, built in', text: 'A room for the whole team, one for each event, and direct messages. Send images and PDFs, and mute what you don’t need.' },
+  { icon: ICONS.mail, title: 'Nobody misses a message', text: 'Unread badges, sounds and desktop notifications, plus an email summary for anyone who’s away.' },
+];
+const CHAT_LINES = [
+  { who: 'Ana', text: 'Doors open at 8. Who has the scanners?' },
+  { who: 'Ben', text: 'Got both. Water station is ready too.' },
+  { mine: true, text: 'Perfect. 3 payments left to verify, on it now.' },
 ];
 
 const SIDES = {
   customers: {
     label: 'For your customers',
-    points: ['Book in under a minute, day or night', 'Confirmation with Google, Apple and Outlook calendar links', 'Reminders before the visit', 'Reschedule or cancel without calling', 'Directions or the meeting link, right in the email'],
+    points: ['Book in under a minute, day or night', 'Confirmation with Google, Apple and Outlook calendar links', 'Reminders before the visit', 'Reschedule or cancel appointments without calling', 'QR tickets for events, to download as an image or PDF'],
   },
   team: {
     label: 'For your team',
-    points: ['Today’s and upcoming bookings at a glance', 'Add bookings taken by phone', 'Block holidays and see who is affected', 'Alerts for new, moved and cancelled bookings', 'Mark no-shows and send a “we missed you” email'],
+    points: ['Today’s and upcoming bookings at a glance', 'Add bookings taken by phone, or register someone for an event', 'Check people in by scanning a QR code', 'Alerts for new, moved and cancelled bookings', 'Mark no-shows and send a “we missed you” email'],
   },
 };
 
@@ -111,8 +142,13 @@ const FAQ = [
   { q: 'What happens to old bookings on the Free plan?', a: 'They are deleted 60 days after the appointment date. You get an email a week before with a CSV download. On Bookings Pro, your history is kept.' },
   { q: 'Can I run events too?', a: 'Yes. Create seminars, webinars or classes on their own page, onsite or online, free or paid to attend. Every event includes up to 50 participants on every plan; bigger events are available per event (51–300 for $10, up to 500 for $20). The Free plan allows one event per day.' },
   { q: 'How does event check-in work?', a: 'Onsite attendees get a QR ticket by email and can download it as an image or PDF. Scan it at the door from the event’s check-in page, or add event scanners: people who sign in on their own phone to check attendees in and hand out claimables like water or snacks. Check-ins show up live.' },
-  { q: 'How do paid events work without online payment?', a: 'Add up to 4 ways to pay (a QR code like GCash or Maya, or bank details) and they show on the registration form. Attendees pay, then register with a screenshot or PDF of their proof of payment. You check it and approve it (they get their QR ticket by email) or reject it (they have 10 hours to send a new one). You can also take the payment yourself and give them an 8-character code.' },
-  { q: 'Are free events kept forever?', a: 'Events of up to 50 participants are deleted automatically 3 months after they end. You agree to this when creating the event, get reminders 7, 3 and 1 days before, and receive the complete event as CSV and JSON by email.' },
+  { q: 'How do paid events work without online payment?', a: 'Add up to 4 ways to pay (a QR code like GCash or Maya, or bank details). Attendees reserve their spots, which are held for 2 hours, pay you directly, and upload a screenshot or PDF of their proof of payment. You approve it (their QR tickets go out by email), ask for another proof, or reject it. If someone paid you in person, use Manual Register to add them yourself.' },
+  { q: 'Can someone book several spots for an event?', a: 'Yes. One person fills in their details and the number of spots, and every spot gets its own QR ticket. For paid events, one proof of payment covers the whole booking.' },
+  { q: 'What happens when a paid event is full?', a: 'If some spots are still waiting for payment or verification, people booking one spot can join the waitlist. When a reservation expires, the spot goes to the next person in line, who gets a payment link by email.' },
+  { q: 'Can I give discounts or refunds?', a: 'Yes. Paid events can have promo codes (an amount or a percentage off per spot), and you can record full or partial refunds. Attendees are emailed a refund notice, and the Collections tab keeps the running total. You send the refund itself, from your bank or wallet.' },
+  { q: 'Can I control what my staff can see?', a: 'Yes. Make custom roles and tick what each can see and do, from bookings to attendees, payments and scanners. Apart from owners and admins, people see only the events they’re assigned to. The Free plan includes 2 team members.' },
+  { q: 'Is there a chat for my team?', a: 'Yes, on every plan: a room for the whole team, one for each event, and direct messages, with images and PDFs.' },
+  { q: 'Are events kept forever?', a: 'Events of up to 50 participants are deleted automatically 3 months after they end. You agree to this when creating the event, get reminders 7, 3 and 1 days before, and receive the complete event by email.' },
   { q: 'Can I upgrade later?', a: 'Yes, anytime, and you keep everything you’ve set up.' },
 ];
 
@@ -232,12 +268,15 @@ function Header({ start, signIn }) {
           <img src="/client/bookings-icon.svg" alt="" className="size-8 rounded-lg" />
           Byte Bun Bookings
         </a>
-        <nav className="ml-6 flex gap-5 text-sm text-muted mobile:hidden" aria-label="Sections">
+        <nav className="ml-6 flex gap-5 text-sm text-muted max-lg:hidden" aria-label="Sections">
           <a className="hover:text-ink" href="#features">
             Features
           </a>
           <a className="hover:text-ink" href="#events">
             Events
+          </a>
+          <a className="hover:text-ink" href="#team">
+            Team
           </a>
           <a className="hover:text-ink" href="#how">
             How it works
@@ -377,7 +416,7 @@ export function BookingsLanding() {
                 Bookings and events your customers <span className="text-brand">actually use.</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg text-muted">
-                Your own booking page with reminders and easy rescheduling, plus event pages for seminars, webinars and classes, with QR tickets and check-in. Set it up in minutes and share your link today.
+                Your own booking page with reminders and easy rescheduling, event pages with QR tickets and payments you verify, and a team chat to run it all. Set it up in minutes and share your link today.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href={start} className="rounded-btn bg-brand px-6 py-3.5 font-semibold text-brand-ink shadow-lg shadow-brand/25 transition hover:-translate-y-0.5 hover:brightness-110">
@@ -425,7 +464,7 @@ export function BookingsLanding() {
             <div data-reveal="up" className="mx-auto max-w-2xl text-center">
               <p className="text-sm font-semibold tracking-wider text-brand uppercase">Events</p>
               <h2 className="mt-2 text-4xl font-bold tracking-tight mobile:text-3xl">Seminars, webinars and classes too</h2>
-              <p className="mt-3 text-muted">Run one-time events from the same app: registration, QR tickets, check-in at the door, and freebies, all in one place.</p>
+              <p className="mt-3 text-muted">Run one-time events from the same app: registration, payments, QR tickets, check-in at the door, and freebies. Free or paid to attend.</p>
             </div>
             <div data-reveal="stagger" className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {EVENT_FEATURES.map((f) => (
@@ -438,6 +477,42 @@ export function BookingsLanding() {
                 </div>
               ))}
             </div>
+            <div className="mt-14 grid items-center gap-12 rounded-[24px] border border-line bg-surface p-8 desktop:grid-cols-[1.1fr_1fr] mobile:gap-8 mobile:p-5">
+              <div data-reveal="left">
+                <h3 className="text-2xl font-bold tracking-tight">Paid events, no payment gateway needed</h3>
+                <p className="mt-2 text-muted">Attendees pay you directly, by QR code or bank transfer. You check each payment before any ticket goes out.</p>
+                <ol className="mt-6 flex flex-col gap-4">
+                  {PAID_STEPS.map(([title, text], i) => (
+                    <li key={title} className="flex gap-4">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-brand-ink" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <div>
+                        <p className="font-semibold">{title}</p>
+                        <p className="text-sm text-muted">{text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div data-reveal="right" className="w-full rounded-[22px] border border-line bg-canvas p-5 shadow-[0_30px_60px_-30px_rgba(15,118,110,0.35)]" role="img" aria-label="Sample list of event registrations with their payment status">
+                <div className="mb-3 flex items-center gap-3">
+                  <p className="font-semibold">Baking Workshop</p>
+                  <span className="ml-auto rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold text-muted">sample</span>
+                </div>
+                <ul className="flex flex-col gap-2">
+                  {PAID_ROWS.map((r) => (
+                    <li key={r.name} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm">
+                      <div>
+                        <p className="font-medium">{r.name}</p>
+                        <p className="text-xs text-faint">{r.spots}</p>
+                      </div>
+                      <span className={`ml-auto rounded-full px-2.5 py-1 text-xs font-semibold ${r.tone}`}>{r.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
             <p data-reveal="up" className="mt-8 text-center text-sm text-muted">
               Every event includes up to 50 participants. Bigger events are available per event: 51–300 for $10, up to 500 for $20.
             </p>
@@ -445,6 +520,49 @@ export function BookingsLanding() {
               <a href={start} className="rounded-btn bg-brand px-6 py-3.5 font-semibold text-brand-ink shadow-lg shadow-brand/25 transition hover:-translate-y-0.5 hover:brightness-110">
                 Create your first event
               </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Team */}
+        <section id="team" className="scroll-mt-20 bg-surface px-4 py-24 mobile:py-16">
+          <div className="mx-auto grid max-w-6xl items-center gap-14 desktop:grid-cols-[1.25fr_1fr] mobile:gap-10">
+            <div>
+              <div data-reveal="up">
+                <p className="text-sm font-semibold tracking-wider text-brand uppercase">Team</p>
+                <h2 className="mt-2 text-4xl font-bold tracking-tight mobile:text-3xl">Your whole team on the same page</h2>
+                <p className="mt-3 text-muted">Invite people by email, choose what each of them can do, and talk about the work right where it happens.</p>
+              </div>
+              <div data-reveal="stagger" className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2">
+                {TEAM_FEATURES.map((f) => (
+                  <div key={f.title}>
+                    <span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
+                      <Icon d={f.icon} />
+                    </span>
+                    <h3 className="mt-3 font-semibold">{f.title}</h3>
+                    <p className="mt-1.5 text-sm text-muted">{f.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div data-reveal="right" className="flex justify-center">
+              <div className="w-full max-w-sm overflow-hidden rounded-[22px] border border-line bg-canvas shadow-[0_30px_60px_-20px_rgba(15,118,110,0.35)]" role="img" aria-label="Sample team chat about an event">
+                <div className="flex items-center gap-3 bg-brand px-5 py-4 text-brand-ink">
+                  <Icon d={ICONS.chat} />
+                  <div>
+                    <p className="font-semibold leading-tight">Baking Workshop</p>
+                    <p className="text-xs opacity-85">Sample event room</p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-3 p-5">
+                  {CHAT_LINES.map((m) => (
+                    <div key={m.text} className={m.mine ? 'self-end' : 'self-start'}>
+                      {m.who && <p className="mb-0.5 ml-1 text-xs text-faint">{m.who}</p>}
+                      <p className={`max-w-[260px] rounded-2xl px-3.5 py-2 text-sm ${m.mine ? 'bg-brand text-brand-ink' : 'border border-line bg-surface'}`}>{m.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -558,7 +676,7 @@ export function BookingsLanding() {
           <div data-reveal="zoom" className="relative mx-auto max-w-5xl overflow-hidden rounded-[28px] px-8 py-16 text-center mobile:px-5 mobile:py-12" style={{ background: brand, color: inkOn(brand) }}>
             <div className="blob pointer-events-none absolute -right-20 -bottom-20 size-72 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
             <h2 className="relative text-4xl font-bold tracking-tight mobile:text-3xl">Your booking page could be live in 10 minutes</h2>
-            <p className="relative mx-auto mt-3 max-w-xl opacity-90">Start free with bookings and events. Upgrade only when you need unlimited bookings.</p>
+            <p className="relative mx-auto mt-3 max-w-xl opacity-90">Start free with bookings, events and your team. Upgrade only when you need unlimited bookings.</p>
             <a href={start} className="relative mt-8 inline-block rounded-btn bg-white px-7 py-3.5 font-semibold text-[#0F766E] transition hover:-translate-y-0.5">
               Create my booking page
             </a>
