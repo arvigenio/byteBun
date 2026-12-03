@@ -118,19 +118,19 @@ describe('Byte Bun affiliates and plan payments', () => {
     assert.deepEqual(checkout.body.plans.map((x: { code: string }) => x.code), ['bookings'], 'only Bookings Pro is bought online');
     assert.equal(checkout.body.channels.length, 1);
     const q = await quote(add.body.promoCode.toLowerCase());
-    assert.deepEqual([q.body.listCents, q.body.discountCents, q.body.amountCents], [10000, 1000, 9000]);
+    assert.deepEqual([q.body.listCents, q.body.discountCents, q.body.amountCents], [15000, 1500, 13500]);
     assert.equal((await b.post('/api/client/billing/promo', { planCode: 'premium', cycle: 'monthly', promoCode: add.body.promoCode })).body.error, 'validation_failed', 'premium: consultation');
 
     // Pay with the code: review, admins emailed, a pending commission.
     const pay = await b.multipart('post', '/api/client/billing/payments').field('planCode', 'bookings').field('cycle', 'yearly').field('promoCode', add.body.promoCode).field('reference', 'TX-1').attach('file', await png(), 'proof.png');
     assert.equal(pay.status, 201, JSON.stringify(pay.body));
-    assert.deepEqual([pay.body.status, pay.body.amountCents], ['review', 9000]);
+    assert.deepEqual([pay.body.status, pay.body.amountCents], ['review', 13500]);
     assert.equal((await b.multipart('post', '/api/client/billing/payments').field('planCode', 'bookings').field('cycle', 'monthly').attach('file', await png(), 'p.png')).body.error, 'payment_pending');
     await waitForMail((m) => m.subject.startsWith('Plan payment to verify: Smile Clinic'));
     await waitForMail((m) => [m.to].flat().includes('owner@clinic.test') && m.subject.startsWith('Payment received'));
     const list = await a.get('/api/admin/plan-payments');
     assert.equal(list.body.length, 1);
-    assert.deepEqual([list.body[0].commission.amountCents, list.body[0].commission.status, list.body[0].affiliate.name], [1800, 'pending', 'Maria Santos']);
+    assert.deepEqual([list.body[0].commission.amountCents, list.body[0].commission.status, list.body[0].affiliate.name], [2700, 'pending', 'Maria Santos']);
     const proof = await a.get(`/api/admin/plan-payments/${pay.body.id}/proof`);
     assert.equal(proof.headers['content-type'], 'image/webp');
 
@@ -145,21 +145,21 @@ describe('Byte Bun affiliates and plan payments', () => {
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     assert.equal((await db.subscription.findUniqueOrThrow({ where: { organizationId: orgId } })).planCode, 'bookings');
     assert.equal((await a.post(`/api/admin/plan-payments/${pay.body.id}/approve`, {})).body.error, 'not_pending');
-    await waitForMail((m) => [m.to].flat().includes('maria@aff.test') && m.subject === 'You earned a $18 commission');
+    await waitForMail((m) => [m.to].flat().includes('maria@aff.test') && m.subject === 'You earned a $27 commission');
     await waitForMail((m) => [m.to].flat().includes('owner@clinic.test') && m.subject.startsWith('Payment verified'));
     me = await p.get('/api/affiliate/me');
-    assert.deepEqual([me.body.plan.referrals, me.body.pending.length, me.body.earnings[0].balance], [1, 0, '$18']);
+    assert.deepEqual([me.body.plan.referrals, me.body.pending.length, me.body.earnings[0].balance], [1, 0, '$27']);
 
     // Ranking: Maria (1 verified) before Ben (0).
     const ranked = await a.get('/api/admin/affiliates');
     assert.deepEqual(ranked.body.map((r: { firstName: string; rank: number }) => [r.rank, r.firstName]), [[1, 'Maria'], [2, 'Ben']]);
-    assert.equal(ranked.body[0].totals.earnedCents, 1800);
+    assert.equal(ranked.body[0].totals.earnedCents, 2700);
 
     // Paid out.
     const paid = await a.post(`/api/admin/affiliates/${add.body.id}/payout`, { reference: 'GC-99' });
     assert.equal(paid.status, 200, JSON.stringify(paid.body));
-    assert.deepEqual([paid.body.totals.earnedCents, paid.body.totals.paidCents], [0, 1800]);
-    await waitForMail((m) => [m.to].flat().includes('maria@aff.test') && m.subject === 'Commission paid: $18');
+    assert.deepEqual([paid.body.totals.earnedCents, paid.body.totals.paidCents], [0, 2700]);
+    await waitForMail((m) => [m.to].flat().includes('maria@aff.test') && m.subject === 'Commission paid: $27');
     assert.equal((await a.post(`/api/admin/affiliates/${add.body.id}/payout`, {})).body.error, 'nothing_due');
     assert.equal((await a.delete(`/api/admin/affiliates/${add.body.id}`)).body.error, 'has_commissions');
 

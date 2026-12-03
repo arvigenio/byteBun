@@ -6,7 +6,7 @@ import { Icon, ICONS } from '../ui.jsx';
 // POST /api/chat with product "bookings" (backend/src/chat/chat.service.ts, bookingsPrompt in
 // knowledge.ts): no consultation calendar, nothing stored; the conversation lives in this component.
 const MAX_CHARS = 1000; // MAX_USER_CHARS in backend/src/chat/chat.schema.ts
-const GREETING = "Hi! I'm Bunno. Ask me anything about Byte Bun Bookings & Events: booking pages, reminders, events, QR check-in or plans.";
+const GREETING = "Hi! I'm Bunnessa. Ask me anything about Byte Bun Bookings & Events: booking pages, reminders, events, QR check-in or plans.";
 const STARTERS = ['Is it really free?', 'How do events work?', 'How do QR check-ins work?', 'What does Bookings Pro add?'];
 const FAILED = 'Sorry, something went wrong. Please try again.';
 const BUSY = 'You’re sending messages quickly. Please wait a moment and try again.';
@@ -80,7 +80,7 @@ export function BookingsChat({ start }) {
       {open && (
         <section
           role="dialog"
-          aria-label="Bunno, Bookings & Events assistant"
+          aria-label="Bunnessa, Bookings & Events assistant"
           className="fixed right-5 bottom-5 z-50 flex h-[min(620px,calc(100dvh-40px))] w-[380px] flex-col overflow-hidden rounded-[20px] border border-line bg-surface text-ink shadow-2xl mobile:inset-0 mobile:h-dvh mobile:w-full mobile:rounded-none mobile:border-0"
         >
           <header className="flex flex-none items-center gap-3 bg-brand px-4 py-3 text-brand-ink">
@@ -88,7 +88,7 @@ export function BookingsChat({ start }) {
               <BunFace size={30} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate leading-tight font-bold">Bunno</p>
+              <p className="truncate leading-tight font-bold">Bunnessa</p>
               <p className="truncate text-xs opacity-85">Bookings & Events assistant</p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid size-9 cursor-pointer place-items-center rounded-full transition hover:bg-white/15">
@@ -122,7 +122,7 @@ export function BookingsChat({ start }) {
                 ),
               )}
               {sending && (
-                <li aria-label="Bunno is typing" className="flex items-end gap-2">
+                <li aria-label="Bunnessa is typing" className="flex items-end gap-2">
                   <span className="grid size-7 flex-none place-items-center rounded-full bg-white shadow-sm ring-1 ring-line" aria-hidden="true">
                     <BunFace size={22} hop />
                   </span>

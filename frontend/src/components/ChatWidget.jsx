@@ -23,7 +23,7 @@ const CHIP_TONES = [
 ];
 const DOT_COLORS = ['bg-bun-orange', 'bg-circuit-teal', 'bg-soft-violet'];
 
-// The website chatbot, Bunno: a launcher button and a chat panel. It answers questions and,
+// The website chatbot, Bunnessa: a launcher button and a chat panel. It answers questions and,
 // when the visitor is ready, shows the booking calendar right in the chat (ChatBooking).
 // On mobile the launcher sits above the sticky bar and the panel fills the screen.
 // Every animation is motion-safe: visitors who prefer reduced motion get the same chat, still.

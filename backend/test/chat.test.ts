@@ -50,7 +50,7 @@ describe('chat: ChatService', () => {
     const { system, tools, context } = model.calls[0];
     assert.match(system, /Byte Bun Bookings & Events/);
     assert.match(system, /Events: one-time seminars/);
-    assert.match(system, /Bookings Pro \(\$10\/month/);
+    assert.match(system, /Bookings Pro \(\$15\/month/);
     assert.doesNotMatch(system, /open_booking_calendar/);
     assert.deepEqual(tools, []);
     assert.equal(context, undefined);

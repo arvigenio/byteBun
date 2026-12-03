@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 
-// The loading indicator everywhere a page waits: a happy little bun bouncing (squash and stretch),
+// The loading indicator everywhere a page waits: Bunnessa, a happy little bun in a headset, bouncing (squash and stretch),
 // blinking, its shadow breathing with each hop, crumbs popping when it lands, and a rotating
 // baker's message. With "reduce motion" it just sits there smiling.
 
@@ -25,6 +25,21 @@ const STYLE = `
 .bb-wiggle:hover { animation: bb-wiggle .5s ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .bb-bun, .bb-shadow, .bb-eyes, .bb-crumb-l, .bb-crumb-r, .bb-msg, .bb-mini-hop, .bb-wiggle:hover { animation: none; } }
 `;
+
+/** Bunnessa's headset (on the 100-unit bun grid): purple band and ear cups, teal mic. */
+function Headset() {
+  return (
+    <g>
+      <path d="M7 60C4 6 96 6 93 60" fill="none" stroke="#331165" strokeWidth="5" strokeLinecap="round" />
+      <rect x="1" y="52" width="13" height="20" rx="5" fill="#331165" />
+      <rect x="86" y="52" width="13" height="20" rx="5" fill="#331165" />
+      <rect x="4" y="56" width="4" height="12" rx="2" fill="#14B8A6" />
+      <rect x="92" y="56" width="4" height="12" rx="2" fill="#14B8A6" />
+      <path d="M9 71q4 13 21 11" fill="none" stroke="#331165" strokeWidth="3.5" strokeLinecap="round" />
+      <circle cx="32" cy="81.5" r="4.5" fill="#14B8A6" />
+    </g>
+  );
+}
 
 export function BouncingBun({ label, size = 72, className = '', fun = true }) {
   const [i, setI] = useState(0);
@@ -68,6 +83,7 @@ export function BouncingBun({ label, size = 72, className = '', fun = true }) {
           ].map(([x, y, r], n) => (
             <ellipse key={n} cx={x} cy={y} rx="3.2" ry="1.6" fill="#FFF6E5" transform={`rotate(${r} ${x} ${y})`} />
           ))}
+          <Headset />
           {/* Face */}
           <g className="bb-eyes">
             <ellipse cx="38" cy="62" rx="3.6" ry="4.4" fill="#3B2314" />
@@ -90,13 +106,13 @@ export function BouncingBun({ label, size = 72, className = '', fun = true }) {
 }
 
 /**
- * The bun on its own (no shadow or crumbs), for avatars: the chatbots' launcher, header and
+ * Bunnessa alone (no shadow or crumbs), for avatars: the chatbots' launcher, header and
  * messages. hop: it bounces (e.g. while typing). blink: its eyes blink now and then.
  */
 export function BunFace({ size = 32, hop = false, blink = true, className = '', title }) {
   const id = useId().replace(/:/g, '');
   return (
-    <svg width={size} height={size} viewBox="4 14 92 82" className={`${hop ? 'bb-mini-hop' : ''} ${className}`} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} style={{ overflow: 'visible' }}>
+    <svg width={size} height={size} viewBox="-1 10 102 86" className={`${hop ? 'bb-mini-hop' : ''} ${className}`} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} style={{ overflow: 'visible' }}>
       <style>{STYLE}</style>
       <defs>
         <radialGradient id={`bf-${id}`} cx="40%" cy="30%" r="75%">
@@ -117,6 +133,7 @@ export function BunFace({ size = 32, hop = false, blink = true, className = '', 
       ].map(([x, y, r], n) => (
         <ellipse key={n} cx={x} cy={y} rx="3.4" ry="1.7" fill="#FFF6E5" transform={`rotate(${r} ${x} ${y})`} />
       ))}
+      <Headset />
       <g className={blink ? 'bb-eyes' : undefined}>
         <ellipse cx="38" cy="62" rx="4" ry="4.8" fill="#3B2314" />
         <ellipse cx="62" cy="62" rx="4" ry="4.8" fill="#3B2314" />

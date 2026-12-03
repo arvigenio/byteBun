@@ -216,7 +216,7 @@ export const site = {
       {
         name: 'Bookings Pro',
         onSite: false,
-        price: { monthly: '$10', yearly: '$100' },
+        price: { monthly: '$15', yearly: '$150' },
         blurb: 'Unlimited booking with your own branding.',
         features: ['Unlimited bookings', 'Booking history kept', 'Events of up to 50 participants, no daily limit', '10 team members, custom roles and team chat', 'Email reminders + WhatsApp alerts to owner', 'Custom branding (logo, colors, instructions)'],
         cta: { label: 'Upgrade to Pro', href: 'https://bookings.bytebuntech.com/app/plan', newTab: false },
@@ -424,12 +424,12 @@ export const site = {
   // backend/src/chat/knowledge.ts: when prices, plans, or the FAQ above change, update that too.
   chat: {
     launcherLabel: 'Chat with us',
-    launcherHint: 'Questions? Ask Bunno',
-    title: 'Bunno',
+    launcherHint: 'Questions? Ask Bunnessa',
+    title: 'Bunnessa',
     subtitle: 'Byte Bun Tech assistant',
     status: 'Online, replies in seconds',
     closeLabel: 'Close chat',
-    greeting: "Hi! I'm Bunno, Byte Bun Tech's assistant. Ask me anything about websites, automations, or pricing, or tell me about your business and I'll show you how we can help.",
+    greeting: "Hi! I'm Bunnessa, Byte Bun Tech's assistant. Ask me anything about websites, automations, or pricing, or tell me about your business and I'll show you how we can help.",
     // `icon` is a name from components/ui/Icon.jsx.
     starters: [
       { text: 'What do you build?', icon: 'code' },
@@ -439,7 +439,7 @@ export const site = {
     ],
     placeholder: 'Type your question…',
     sendLabel: 'Send',
-    typing: 'Bunno is typing',
+    typing: 'Bunnessa is typing',
     error: 'Sorry, that did not go through. Please try again.',
     retry: 'Try again',
     offlineCta: 'Open the booking page',
