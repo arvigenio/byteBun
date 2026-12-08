@@ -16,7 +16,7 @@ services:
         SITE_URL: ${SITE_URL:?Set SITE_URL in .env}
         # Google Tag Manager container for the public site (build time; empty = off).
         VITE_GTM_ID: ${VITE_GTM_ID:-}
-    image: bytebun-web:latest
+    image: ${COMPOSE_PROJECT_NAME:-bytebun-prod}-web:latest
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -109,12 +109,12 @@ services:
 
 volumes:
   uploads-data:
-    name: bytebun-prod_uploads-data
+    name: ${COMPOSE_PROJECT_NAME:-bytebun-prod}_uploads-data
   pg-data:
     # A fixed name (the one Compose already gave it: <project>_pg-data), so the data volume never
     # changes if the project or folder is renamed. Both databases live here: the admin/landing
     # one and the clients one (accounts, bookings, events). Never `docker compose down -v`.
-    name: bytebun-prod_pg-data
+    name: ${COMPOSE_PROJECT_NAME:-bytebun-prod}_pg-data
 
 networks:
   bytebun:
